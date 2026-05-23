@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Simulador de Mergulho - Autonomia</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="logo-512.png" />
+  <link rel="apple-touch-icon" href="logo-512.png" />
+
+  <meta name="theme-color" content="#003366" />
+  <meta name="description" content="Simulador interativo de autonomia de mergulho." />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #222;
+      line-height: 1.6;
+      background:
+        linear-gradient(rgba(0, 31, 63, 0.55), rgba(0, 31, 63, 0.85)),
+        url("fundo-mar.jpg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 28px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .topo-app {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .logo-app {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+      border-radius: 28px;
+      background: #fff;
+      padding: 8px;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.25);
+      margin-bottom: 10px;
+    }
+
+    .logo-svg-fallback {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 10px;
+      border-radius: 28px;
+      background: #fff;
+      padding: 8px;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.25);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1,
+    h2,
+    h3 {
+      color: #003366;
+    }
+
+    h1 {
+      margin-top: 0;
+      padding-bottom: 10px;
+      border-bottom: 3px solid #003366;
+    }
+
+    .aviso {
+      background: #fff3cd;
+      border-left: 5px solid #d99000;
+      padding: 14px;
+      border-radius: 8px;
+      margin-bottom: 22px;
+    }
+
+    .simulador {
+      background: #fff8e6;
+      border-left: 5px solid #d99000;
+      padding: 18px;
+      border-radius: 10px;
+      margin-top: 22px;
+    }
+
+    .grid-parametros {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .campo {
+      background: #fff;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    .campo label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #003366;
+    }
+
+    .campo small {
+      display: block;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    .campo input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    .resultado-alerta {
+      background: #fff0f0;
+      border-left: 5px solid #cc0000;
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 18px;
+    }
+
+    .resultado-ok {
+      background: #eaf7ea;
+      border-left: 5px solid #2e8b57;
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 18px;
+    }
+
+    /* Fórmulas em formato de fração */
+
+    .formula-fracao-box {
+      margin-top: 24px;
+      padding: 18px;
+      border-radius: 10px;
+      background: #eef5ff;
+      border-left: 5px solid #0059b3;
+    }
+
+    .formula-fracao {
+      background: #ffffff;
+      border: 1px solid #d7e5f5;
+      border-radius: 10px;
+      padding: 18px;
+      margin: 16px 0;
+      overflow-x: auto;
+    }
+
+    .formula-nome {
+      font-weight: bold;
+      color: #003366;
+      margin-bottom: 12px;
+      font-size: 1.1rem;
+    }
+
+    .equacao {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 1.15rem;
+      font-weight: bold;
+    }
+
+    .fracao {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      min-width: 260px;
+    }
+
+    .numerador,
+    .denominador {
+      padding: 6px 12px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .barra-fracao {
+      width: 100%;
+      border-top: 3px solid #111;
+    }
+
+    .resultado-formula {
+      color: #0059b3;
+      font-weight: bold;
+    }
+
+    .valor-dinamico {
+      color: #c46a00;
+      font-weight: bold;
+    }
+
+    .legenda-parametros {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: #444;
+    }
+
+    .painel-resultados {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .card-resultado {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .card-resultado strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #003366;
+    }
+
+    .card-resultado span {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #0059b3;
+    }
+
+    .botoes {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      color: white;
+      background: #003366;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #0059b3;
+      transform: scale(1.02);
+    }
+
+    button.perigo {
+      background: #a60000;
+    }
+
+    button.secundario {
+      background: #666;
+    }
+
+    .cenario-mergulho {
+      position: relative;
+      height: 470px;
+      overflow: hidden;
+      border-radius: 14px;
+      margin-top: 22px;
+      border: 3px solid #003366;
+      background: linear-gradient(
+        to bottom,
+        rgba(110, 210, 255, 0.95),
+        rgba(0, 125, 190, 0.96),
+        rgba(0, 70, 120, 0.98),
+        rgba(0, 18, 38, 1)
+      );
+    }
+
+    .cenario-mergulho::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 25%, rgba(255, 255, 255, 0.38), transparent 7%),
+        radial-gradient(circle at 75% 30%, rgba(255, 255, 255, 0.25), transparent 6%),
+        radial-gradient(circle at 45% 62%, rgba(255, 255, 255, 0.18), transparent 5%),
+        radial-gradient(circle at 65% 82%, rgba(255, 255, 255, 0.14), transparent 5%);
+      animation: bolhas 5s linear infinite;
+      opacity: 0.75;
+    }
+
+    @keyframes bolhas {
+      from {
+        transform: translateY(45px);
+      }
+
+      to {
+        transform: translateY(-45px);
+      }
+    }
+
+    .linha-superficie {
+      position: absolute;
+      top: 48px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.85);
+      z-index: 4;
+    }
+
+    .texto-superficie {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      color: white;
+      font-weight: bold;
+      text-shadow: 1px 1px 4px #000;
+      z-index: 5;
+    }
+
+    .texto-fundo {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      color: white;
+      font-weight: bold;
+      text-shadow: 1px 1px 4px #000;
+      z-index: 5;
+    }
+
+    .fundo-marinho {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 48px;
+      background: linear-gradient(to top, #5a3a1a, #9a6735);
+      z-index: 3;
+    }
+
+    .mergulhador,
+    .mergulhador-fallback {
+      position: absolute;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 100px;
+      z-index: 6;
+      transition: top 0.08s linear;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mergulhador img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
+    }
+
+    .mergulhador-fallback {
+      font-size: 72px;
+      filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
+    }
+
+    .painel-simulacao {
+      background: #ffffff;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      margin-top: 18px;
+      padding: 14px;
+    }
+
+    .painel-simulacao p {
+      margin: 6px 0;
+    }
+
+    .barra-progresso {
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: #ddd;
+      overflow: hidden;
+      margin-top: 12px;
+      border: 1px solid #bbb;
+    }
+
+    .barra-progresso-interna {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(to right, #0077b6, #00b4d8);
+      transition: width 0.1s linear;
+    }
+
+    @media screen and (max-width: 800px) {
+      body {
+        margin: 0;
+        background-attachment: scroll;
+      }
+
+      .container {
+        padding: 18px;
+        border-radius: 0;
+        margin: 0;
+      }
+
+      .logo-app,
+      .logo-svg-fallback {
+        width: 96px;
+        height: 96px;
+      }
+
+      .grid-parametros,
+      .painel-resultados {
+        grid-template-columns: 1fr;
+      }
+
+      .equacao {
+        font-size: 1rem;
+      }
+
+      .fracao {
+        min-width: 220px;
+      }
+
+      .numerador,
+      .denominador {
+        white-space: normal;
+      }
+
+      .cenario-mergulho {
+        height: 390px;
+      }
+
+      .mergulhador,
+      .mergulhador-fallback {
+        width: 78px;
+        height: 78px;
+      }
+
+      .mergulhador-fallback {
+        font-size: 58px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <div class="topo-app">
+      <img
+        src="logo-512.png"
+        alt="Logo do app Operações Submersas"
+        class="logo-app"
+        id="logoImagem"
+        onerror="mostrarLogoFallback()"
+      />
+
+      <div class="logo-svg-fallback" id="logoFallback" aria-label="Logo do app Operações Submersas">
+        <svg width="120" height="120" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6bd6ff" />
+              <stop offset="55%" stop-color="#0077b6" />
+              <stop offset="100%" stop-color="#001f3f" />
+            </linearGradient>
+          </defs>
+
+          <rect width="512" height="512" rx="96" fill="url(#mar)" />
+
+          <circle cx="160" cy="150" r="28" fill="#ffffff" opacity="0.85" />
+          <circle cx="222" cy="110" r="16" fill="#ffffff" opacity="0.65" />
+          <circle cx="352" cy="170" r="22" fill="#ffffff" opacity="0.55" />
+
+          <path
+            d="M92 352 C160 310, 220 390, 292 345 C350 310, 390 330, 430 355"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="20"
+            stroke-linecap="round"
+            opacity="0.9"
+          />
+
+          <path
+            d="M115 395 C190 355, 245 430, 325 382 C370 355, 410 370, 448 395"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="15"
+            stroke-linecap="round"
+            opacity="0.65"
+          />
+
+          <text x="256" y="275" text-anchor="middle" font-size="118" font-family="Arial" fill="#ffffff">🤿</text>
+        </svg>
+      </div>
+
+      <h1>Simulador Interativo de Autonomia de Mergulho</h1>
+    </div>
+
+    <div class="aviso">
+      <strong>Atenção:</strong> este simulador é apenas didático. Não substitui planejamento real de mergulho,
+      supervisor, tabelas, computador de mergulho ou protocolos operacionais.
+    </div>
+
+    <section class="simulador">
+      <h2>Parâmetros do Mergulho</h2>
+
+      <p>
+        Altere qualquer campo abaixo para visualizar automaticamente a mudança nas fórmulas,
+        nos resultados e na simulação.
+      </p>
+
+      <div class="grid-parametros">
+        <div class="campo">
+          <label for="volumeCilindro">Volume do cilindro</label>
+          <input type="number" id="volumeCilindro" min="1" step="0.5" value="12" />
+          <small>Símbolo: Vc, em litros</small>
+        </div>
+
+        <div class="campo">
+          <label for="pressaoInicial">Pressão inicial</label>
+          <input type="number" id="pressaoInicial" min="1" step="1" value="200" />
+          <small>Símbolo: Pi, em bar</small>
+        </div>
+
+        <div class="campo">
+          <label for="reservaSeguranca">Reserva de segurança</label>
+          <input type="number" id="reservaSeguranca" min="0" step="1" value="50" />
+          <small>Símbolo: R, em bar</small>
+        </div>
+
+        <div class="campo">
+          <label for="profundidade">Profundidade</label>
+          <input type="number" id="profundidade" min="0" step="0.5" value="8" />
+          <small>Símbolo: P, em metros</small>
+        </div>
+
+        <div class="campo">
+          <label for="consumoSuperficie">Consumo individual</label>
+          <input type="number" id="consumoSuperficie" min="1" step="1" value="25" />
+          <small>Símbolo: SAC, em L/min</small>
+        </div>
+
+        <div class="campo">
+          <label for="tempoPlanejado">Tempo de fundo planejado</label>
+          <input type="number" id="tempoPlanejado" min="1" step="1" value="10" />
+          <small>Símbolo: T, em minutos</small>
+        </div>
+      </div>
+
+      <div id="mensagemValidacao" class="resultado-ok">Dados válidos.</div>
+
+      <div class="formula-fracao-box">
+        <h2>Fórmulas Utilizadas</h2>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">1. Fórmula principal para cálculo do tempo médio de trabalho</div>
+
+          <div class="equacao">
+            <span>Autonomia =</span>
+
+            <span class="fracao">
+              <span class="numerador">
+                Volume do Cilindro × Pressão de Trabalho
+              </span>
+              <span class="barra-fracao"></span>
+              <span class="denominador">
+                Consumo Individual × Pressão Absoluta
+              </span>
+            </span>
+          </div>
+
+          <div class="legenda-parametros">
+            <strong>Fonte:</strong> Espírito Santo (2014).
+          </div>
+        </div>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">2. Pressão absoluta ou pressão ambiente</div>
+
+          <div class="equacao">
+            <span>PA =</span>
+
+            <span class="fracao">
+              <span class="numerador">Profundidade</span>
+              <span class="barra-fracao"></span>
+              <span class="denominador">10</span>
+            </span>
+
+            <span>+ 1</span>
+
+            <span>=</span>
+
+            <span class="fracao">
+              <span class="numerador">
+                <span class="valor-dinamico" id="fProfundidade">8</span>
+              </span>
+              <span class="barra-fracao"></span>
+              <span class="denominador">10</span>
+            </span>
+
+            <span>+ 1</span>
+
+            <span>=</span>
+
+            <span class="resultado-formula" id="rPressaoAmbiente">1,80 ATA</span>
+          </div>
+        </div>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">3. Pressão de trabalho</div>
+
+          <div class="equacao">
+            <span>Pressão de Trabalho = Pressão Inicial - Reserva</span>
+          </div>
+
+          <br />
+
+          <div class="equacao">
+            <span>PT =</span>
+
+            <span>
+              <span class="valor-dinamico" id="fPressaoInicial">200</span>
+              -
+              <span class="valor-dinamico" id="fReserva">50</span>
+            </span>
+
+            <span>=</span>
+
+            <span class="resultado-formula" id="rPressaoTrabalho">150 bar</span>
+          </div>
+        </div>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">4. Gás utilizável</div>
+
+          <div class="equacao">
+            <span>GU = Volume do Cilindro × Pressão de Trabalho</span>
+          </div>
+
+          <br />
+
+          <div class="equacao">
+            <span>GU =</span>
+
+            <span>
+              <span class="valor-dinamico" id="fVolume">12</span>
+              ×
+              <span class="valor-dinamico" id="fPressaoTrabalho">150</span>
+            </span>
+
+            <span>=</span>
+
+            <span class="resultado-formula" id="rGasUtilizavel">1800 L</span>
+          </div>
+        </div>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">5. Consumo em profundidade</div>
+
+          <div class="equacao">
+            <span>CP = Consumo Individual × Pressão Absoluta</span>
+          </div>
+
+          <br />
+
+          <div class="equacao">
+            <span>CP =</span>
+
+            <span>
+              <span class="valor-dinamico" id="fConsumo">25</span>
+              ×
+              <span class="valor-dinamico" id="fPressaoAmbiente2">1,80</span>
+            </span>
+
+            <span>=</span>
+
+            <span class="resultado-formula" id="rConsumoProfundidade">45,0 L/min</span>
+          </div>
+        </div>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">6. Autonomia em formato de fração</div>
+
+          <div class="equacao">
+            <span>Autonomia =</span>
+
+            <span class="fracao">
+              <span class="numerador">
+                <span class="valor-dinamico" id="fVolume2">12</span>
+                ×
+                <span class="valor-dinamico" id="fPressaoTrabalho2">150</span>
+              </span>
+
+              <span class="barra-fracao"></span>
+
+              <span class="denominador">
+                <span class="valor-dinamico" id="fConsumo2">25</span>
+                ×
+                <span class="valor-dinamico" id="fPressaoAmbiente3">1,80</span>
+              </span>
+            </span>
+
+            <span>=</span>
+
+            <span class="fracao">
+              <span class="numerador">
+                <span class="valor-dinamico" id="fGasUtilizavel2">1800</span>
+              </span>
+
+              <span class="barra-fracao"></span>
+
+              <span class="denominador">
+                <span class="valor-dinamico" id="fConsumoProfundidade2">45,0</span>
+              </span>
+            </span>
+
+            <span>=</span>
+
+            <span class="resultado-formula" id="rAutonomia">40,0 min</span>
+          </div>
+        </div>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">7. Pressão restante após o tempo planejado</div>
+
+          <div class="equacao">
+            <span>PR = Pi -</span>
+
+            <span class="fracao">
+              <span class="numerador">CP × Tempo</span>
+              <span class="barra-fracao"></span>
+              <span class="denominador">Volume do Cilindro</span>
+            </span>
+          </div>
+
+          <br />
+
+          <div class="equacao">
+            <span>PR =</span>
+
+            <span class="valor-dinamico" id="fPressaoInicial2">200</span>
+
+            <span>-</span>
+
+            <span class="fracao">
+              <span class="numerador">
+                <span class="valor-dinamico" id="fConsumoProfundidade3">45,0</span>
+                ×
+                <span class="valor-dinamico" id="fTempo">10</span>
+              </span>
+
+              <span class="barra-fracao"></span>
+
+              <span class="denominador">
+                <span class="valor-dinamico" id="fVolume3">12</span>
+              </span>
+            </span>
+
+            <span>=</span>
+
+            <span class="resultado-formula" id="rPressaoRestante">162,5 bar</span>
+          </div>
+        </div>
+
+        <div class="formula-fracao">
+          <div class="formula-nome">8. Duração real da animação</div>
+
+          <div class="equacao">
+            <span>Duração = Autonomia × 3 =</span>
+
+            <span>
+              <span class="valor-dinamico" id="fAutonomia2">40,0</span>
+              × 3
+            </span>
+
+            <span>=</span>
+
+            <span class="resultado-formula" id="rDuracaoAnimacao">120,0 s</span>
+          </div>
+
+          <div class="legenda-parametros">
+            Neste simulador, cada minuto de mergulho equivale a 3 segundos reais de animação.
+          </div>
+        </div>
+      </div>
+
+      <div class="painel-resultados">
+        <div class="card-resultado">
+          <strong>Pressão absoluta</strong>
+          <span id="cardPressaoAmbiente">1,80 ATA</span>
+        </div>
+
+        <div class="card-resultado">
+          <strong>Pressão de trabalho</strong>
+          <span id="cardPressaoTrabalho">150 bar</span>
+        </div>
+
+        <div class="card-resultado">
+          <strong>Gás utilizável</strong>
+          <span id="cardGasUtilizavel">1800 L</span>
+        </div>
+
+        <div class="card-resultado">
+          <strong>Consumo em profundidade</strong>
+          <span id="cardConsumoProfundidade">45,0 L/min</span>
+        </div>
+
+        <div class="card-resultado">
+          <strong>Autonomia</strong>
+          <span id="cardAutonomia">40,0 min</span>
+        </div>
+
+        <div class="card-resultado">
+          <strong>Pressão restante</strong>
+          <span id="cardPressaoRestante">162,5 bar</span>
+        </div>
+      </div>
+
+      <div class="botoes">
+        <button onclick="simularMergulho()">Simular mergulho</button>
+        <button class="perigo" onclick="pararSimulacao()">Parar</button>
+        <button class="secundario" onclick="resetarParametros()">Restaurar padrão</button>
+      </div>
+
+      <div class="cenario-mergulho" id="cenarioMergulho">
+        <div class="texto-superficie">Superfície</div>
+        <div class="linha-superficie"></div>
+
+        <div id="mergulhador" class="mergulhador">
+          <img
+            src="mergulhador.png"
+            alt="Personagem mergulhador"
+            onerror="mostrarMergulhadorFallback()"
+          />
+        </div>
+
+        <div class="texto-fundo" id="textoFundo">Profundidade alvo: 8,0 m</div>
+        <div class="fundo-marinho"></div>
+      </div>
+
+      <div class="painel-simulacao">
+        <p><strong>Status:</strong> <span id="statusAnimacao">Aguardando início.</span></p>
+        <p><strong>Tempo simulado:</strong> <span id="tempoSimulado">0,0 min</span></p>
+        <p><strong>Tempo real:</strong> <span id="tempoReal">0,0 s</span></p>
+        <p><strong>Pressão cilindro:</strong> <span id="pressaoAtual">200,0 bar</span></p>
+        <p><strong>Conversão:</strong> 1 min simulado = 3 seg reais</p>
+
+        <div class="barra-progresso">
+          <div id="barraProgressoInterna" class="barra-progresso-interna"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let animacaoId = null;
+    let simulacaoAtiva = false;
+
+    function mostrarLogoFallback() {
+      document.getElementById("logoImagem").style.display = "none";
+      document.getElementById("logoFallback").style.display = "flex";
+    }
+
+    function mostrarMergulhadorFallback() {
+      const merg = document.getElementById("mergulhador");
+
+      merg.innerHTML = "🤿";
+      merg.className = "mergulhador-fallback";
+    }
+
+    function formatar(valor, casas = 1) {
+      return Number(valor).toFixed(casas).replace(".", ",");
+    }
+
+    function lerDados() {
+      const Vc = Number(document.getElementById("volumeCilindro").value);
+      const Pi = Number(document.getElementById("pressaoInicial").value);
+      const R = Number(document.getElementById("reservaSeguranca").value);
+      const P = Number(document.getElementById("profundidade").value);
+      const SAC = Number(document.getElementById("consumoSuperficie").value);
+      const T = Number(document.getElementById("tempoPlanejado").value);
+
+      if (Vc <= 0 || Pi <= 0 || R < 0 || P < 0 || SAC <= 0 || T <= 0) {
+        return {
+          erro: "Preencha todos os campos com valores válidos."
+        };
+      }
+
+      if (R >= Pi) {
+        return {
+          erro: "A reserva de segurança não pode ser maior ou igual à pressão inicial."
+        };
+      }
+
+      const PT = Pi - R;
+      const PA = P / 10 + 1;
+      const GU = Vc * PT;
+      const CP = SAC * PA;
+      const A = GU / CP;
+
+      const pressaoConsumidaPlanejado = (CP * T) / Vc;
+      const pressaoRestante = Pi - pressaoConsumidaPlanejado;
+      const duracaoAnimacao = A * 3;
+
+      return {
+        erro: null,
+        Vc,
+        Pi,
+        R,
+        P,
+        SAC,
+        T,
+        PT,
+        PA,
+        GU,
+        CP,
+        A,
+        pressaoRestante,
+        duracaoAnimacao
+      };
+    }
+
+    function atualizarInterface() {
+      pararSimulacao(false);
+
+      const d = lerDados();
+      const msg = document.getElementById("mensagemValidacao");
+
+      if (d.erro) {
+        msg.className = "resultado-alerta";
+        msg.innerHTML = `<strong>Erro:</strong> ${d.erro}`;
+        return;
+      }
+
+      msg.className = "resultado-ok";
+      msg.innerHTML = "Dados válidos.";
+
+      document.getElementById("fProfundidade").textContent = formatar(d.P, 1);
+
+      document.getElementById("fPressaoInicial").textContent = formatar(d.Pi, 1);
+      document.getElementById("fPressaoInicial2").textContent = formatar(d.Pi, 1);
+
+      document.getElementById("fReserva").textContent = formatar(d.R, 1);
+
+      document.getElementById("fVolume").textContent = formatar(d.Vc, 1);
+      document.getElementById("fVolume2").textContent = formatar(d.Vc, 1);
+      document.getElementById("fVolume3").textContent = formatar(d.Vc, 1);
+
+      document.getElementById("fConsumo").textContent = formatar(d.SAC, 1);
+      document.getElementById("fConsumo2").textContent = formatar(d.SAC, 1);
+
+      document.getElementById("fTempo").textContent = formatar(d.T, 1);
+
+      document.getElementById("fPressaoTrabalho").textContent = formatar(d.PT, 1);
+      document.getElementById("fPressaoTrabalho2").textContent = formatar(d.PT, 1);
+
+      document.getElementById("fPressaoAmbiente2").textContent = formatar(d.PA, 2);
+      document.getElementById("fPressaoAmbiente3").textContent = formatar(d.PA, 2);
+
+      document.getElementById("fGasUtilizavel2").textContent = formatar(d.GU, 0);
+
+      document.getElementById("fConsumoProfundidade2").textContent = formatar(d.CP, 1);
+      document.getElementById("fConsumoProfundidade3").textContent = formatar(d.CP, 1);
+
+      document.getElementById("fAutonomia2").textContent = formatar(d.A, 1);
+
+      document.getElementById("rPressaoAmbiente").textContent = `${formatar(d.PA, 2)} ATA`;
+      document.getElementById("rPressaoTrabalho").textContent = `${formatar(d.PT, 1)} bar`;
+      document.getElementById("rGasUtilizavel").textContent = `${formatar(d.GU, 0)} L`;
+      document.getElementById("rConsumoProfundidade").textContent = `${formatar(d.CP, 1)} L/min`;
+      document.getElementById("rAutonomia").textContent = `${formatar(d.A, 1)} min`;
+      document.getElementById("rPressaoRestante").textContent = `${formatar(d.pressaoRestante, 1)} bar`;
+      document.getElementById("rDuracaoAnimacao").textContent = `${formatar(d.duracaoAnimacao, 1)} s`;
+
+      document.getElementById("cardPressaoAmbiente").textContent = `${formatar(d.PA, 2)} ATA`;
+      document.getElementById("cardPressaoTrabalho").textContent = `${formatar(d.PT, 1)} bar`;
+      document.getElementById("cardGasUtilizavel").textContent = `${formatar(d.GU, 0)} L`;
+      document.getElementById("cardConsumoProfundidade").textContent = `${formatar(d.CP, 1)} L/min`;
+      document.getElementById("cardAutonomia").textContent = `${formatar(d.A, 1)} min`;
+      document.getElementById("cardPressaoRestante").textContent = `${formatar(d.pressaoRestante, 1)} bar`;
+
+      document.getElementById("textoFundo").textContent = `Profundidade alvo: ${formatar(d.P, 1)} m`;
+      document.getElementById("pressaoAtual").textContent = `${formatar(d.Pi, 1)} bar`;
+      document.getElementById("tempoSimulado").textContent = "0,0 min";
+      document.getElementById("tempoReal").textContent = "0,0 s";
+      document.getElementById("statusAnimacao").textContent = "Aguardando início.";
+      document.getElementById("barraProgressoInterna").style.width = "0%";
+      document.getElementById("mergulhador").style.top = "58px";
+    }
+
+    function simularMergulho() {
+      pararSimulacao(false);
+
+      const d = lerDados();
+
+      if (d.erro) {
+        atualizarInterface();
+        return;
+      }
+
+      const cenario = document.getElementById("cenarioMergulho");
+      const merg = document.getElementById("mergulhador");
+      const status = document.getElementById("statusAnimacao");
+      const tSimulado = document.getElementById("tempoSimulado");
+      const tReal = document.getElementById("tempoReal");
+      const pressaoAtual = document.getElementById("pressaoAtual");
+      const barra = document.getElementById("barraProgressoInterna");
+
+      const alturaCenario = cenario.clientHeight;
+      const alturaMergulhador = merg.clientHeight;
+
+      const posInicial = 58;
+      const posFinal = alturaCenario - alturaMergulhador - 54;
+
+      const segundosPorMinuto = 3;
+      const duracaoSegundos = d.A * segundosPorMinuto;
+
+      const inicio = performance.now();
+
+      simulacaoAtiva = true;
+      status.textContent = "Mergulho em andamento...";
+
+      function animar(agora) {
+        if (!simulacaoAtiva) return;
+
+        const tempoPassadoSegundos = (agora - inicio) / 1000;
+        const progresso = Math.min(tempoPassadoSegundos / duracaoSegundos, 1);
+
+        const tempoSimuladoMin = tempoPassadoSegundos / segundosPorMinuto;
+        const pressaoConsumida = (d.CP * tempoSimuladoMin) / d.Vc;
+        const pressaoAtualCalculada = Math.max(d.R, d.Pi - pressaoConsumida);
+
+        const novaPosicao = posInicial + (posFinal - posInicial) * progresso;
+
+        merg.style.top = `${novaPosicao}px`;
+
+        tSimulado.textContent = `${formatar(Math.min(tempoSimuladoMin, d.A), 1)} min`;
+        tReal.textContent = `${formatar(tempoPassadoSegundos, 1)} s`;
+        pressaoAtual.textContent = `${formatar(pressaoAtualCalculada, 1)} bar`;
+        barra.style.width = `${(progresso * 100).toFixed(1)}%`;
+
+        if (progresso < 1) {
+          animacaoId = requestAnimationFrame(animar);
+        } else {
+          simulacaoAtiva = false;
+
+          status.textContent = "Autonomia encerrada. Reserva atingida.";
+          tSimulado.textContent = `${formatar(d.A, 1)} min`;
+          tReal.textContent = `${formatar(d.duracaoAnimacao, 1)} s`;
+          pressaoAtual.textContent = `${formatar(d.R, 1)} bar`;
+          barra.style.width = "100%";
+        }
+      }
+
+      animacaoId = requestAnimationFrame(animar);
+    }
+
+    function pararSimulacao(alterarStatus = true) {
+      simulacaoAtiva = false;
+
+      if (animacaoId !== null) {
+        cancelAnimationFrame(animacaoId);
+        animacaoId = null;
+      }
+
+      if (alterarStatus) {
+        document.getElementById("statusAnimacao").textContent = "Simulação parada.";
+      }
+    }
+
+    function resetarParametros() {
+      pararSimulacao();
+
+      document.getElementById("volumeCilindro").value = 12;
+      document.getElementById("pressaoInicial").value = 200;
+      document.getElementById("reservaSeguranca").value = 50;
+      document.getElementById("profundidade").value = 8;
+      document.getElementById("consumoSuperficie").value = 25;
+      document.getElementById("tempoPlanejado").value = 10;
+
+      atualizarInterface();
+    }
+
+    document
+      .querySelectorAll(
+        "#volumeCilindro, #pressaoInicial, #reservaSeguranca, #profundidade, #consumoSuperficie, #tempoPlanejado"
+      )
+      .forEach((campo) => {
+        campo.addEventListener("input", atualizarInterface);
+      });
+
+    window.addEventListener("load", atualizarInterface);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("service-worker.js")
+        .then(() => console.log("Service Worker registrado."))
+        .catch((erro) => console.log("Erro ao registrar Service Worker:", erro));
+    }
+  </script>
+</body>
+</html>
